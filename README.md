@@ -101,7 +101,7 @@ docs/            design, API, verification, Code0 worksheets and screenshots
 
 Every second the scheduler selects due, unpaused monitors up to six available slots. A shared lock excludes parallel requests for one monitor. The probe validates DNS, connects directly to a checked address and measures elapsed time through the response end. The result and next due time are persisted together. The first two failures keep the last known state. The third opens a high-severity incident. Acknowledgement leaves it active. A successful check resets the counter, records recovery and queues a recovery email where enabled.
 
-The main engineering challenges were keeping concurrent writes consistent, preserving incident history, avoiding duplicate alerts and preventing the server from reaching internal services. See [architecture](docs/architecture.md) and [technical decisions](docs/technical-decisions.md) for the constraints, indexes and trade-offs.
+The next check stays on the configured interval even when a request is slow. A manual check counts toward availability and failure detection while preserving a future scheduled check. Missed slots produce no samples. Changing check rules resets a partial failure streak. A monitor already DOWN still requires a successful check to recover. See [architecture](docs/architecture.md) and [technical decisions](docs/technical-decisions.md) for the transaction, scheduling and reporting rules.
 
 ### Security and limitations
 
@@ -121,13 +121,13 @@ npm run build
 npm run smoke
 ```
 
-Use `npm run format` for Prettier. Read the [test report](docs/testing.md), [REST reference](docs/api-documentation.md), [GitHub and deployment instructions](docs/deployment.md), [phase record](docs/phases.md) and [25 interview questions](docs/interview-preparation.md).
+The [test report](docs/testing.md) covers 70 server tests, 11 client tests and a separate Chrome walkthrough. Use `npm run smoke -- --screenshots` to refresh the six demo images. See the [REST reference](docs/api-documentation.md), [GitHub and deployment instructions](docs/deployment.md), [phase record](docs/phases.md) and [25 interview questions](docs/interview-preparation.md).
 
 [Landing page](docs/screenshots/landing.png) · [Mobile landing page](docs/screenshots/mobile.png) · [Empty workspace](docs/screenshots/empty.png) · [Mobile monitor](docs/screenshots/mobile-monitor.png) · [Incident](docs/screenshots/incident.png)
 
 ## AI development experience
 
-The Code0 activity record is pending. The [five proposed tasks](docs/code0-prompts.md) and [activity worksheet](docs/code0-experience.md) are preparation materials. No completed Code0 sessions are claimed here.
+**Code0 usage is unverified.** The [five proposed tasks](docs/code0-prompts.md) and [activity worksheet](docs/code0-experience.md) are preparation materials. The required record of 3–5 activities, independent checks and outcomes is still outstanding. Codex assisted with the code review, fixes and regression tests described in the [assessment review](docs/assessment-review.md).
 
 <!-- Before submission, replace the paragraph above with 3–5 real Code0 activities. For each task, describe what Code0 contributed, how you independently checked it, and the observed outcome. Link to the relevant code, test or commit. -->
 

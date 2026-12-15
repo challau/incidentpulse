@@ -53,7 +53,7 @@ export function createMailer(env, transport) {
     const item = await Notification.findOneAndUpdate(
       { deliveryStatus: 'PENDING' },
       { $set: { deliveryStatus: 'SENDING' } },
-      { sort: { createdAt: 1 }, returnDocument: 'after' },
+      { sort: { createdAt: 1, _id: 1 }, returnDocument: 'after' },
     )
     if (!item) return
     try {

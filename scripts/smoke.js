@@ -1,13 +1,20 @@
 import { chromium } from 'playwright'
 import { randomBytes } from 'node:crypto'
 import assert from 'node:assert/strict'
+const url = new URL(process.env.CLIENT_URL || 'http://localhost:5173')
+assert(
+  url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname),
+  'Use a local demo URL',
+)
+const screenshots = process.argv.includes('--screenshots')
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome' })
 const page = await browser.newPage({ viewport: { width: 1440, height: 928 } })
 page.setDefaultTimeout(8500)
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 page.on('response', (r) => {
-  if (r.status() >= 400 && r.status() !== 401) errors.push([r.status(), r.url()])
+  if (r.status() === 401 && r.url().endsWith('/api/auth/me')) return
+  if (r.status() >= 400) errors.push([r.status(), r.url()])
 })
 const button = (name) => page.getByRole('button', { name, exact: true }).first()
 const link = (name) => page.getByRole('link', { name, exact: true }).first()
@@ -15,7 +22,8 @@ const field = (name) => page.getByLabel(name, { exact: true }).first()
 const text = (name) => page.getByText(name, { exact: true }).first()
 async function capture(name) {
   await page.evaluate(() => document.fonts.ready)
-  await page.screenshot({ path: 'docs/screenshots/' + name + '.png', animations: 'disabled' })
+  if (screenshots)
+    await page.screenshot({ path: 'docs/screenshots/' + name + '.png', animations: 'disabled' })
   assert(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     'Page overflow at ' + name,
@@ -24,7 +32,8 @@ async function capture(name) {
 const email = 'demo-' + Date.now() + '@example.test',
   password = randomBytes(16).toString('hex') + 'Us9'
 try {
-  await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' })
+  await page.goto(url.origin, { waitUntil: 'networkidle' })
+  assert.equal(new URL(page.url()).origin, url.origin)
   assert.equal(
     await page.locator('.landing').getAttribute('data-demo'),
     '1',
@@ -69,7 +78,12 @@ try {
   await page.reload({ waitUntil: 'networkidle' })
   await capture('mobile-monitor')
   await page.setViewportSize({ width: 1440, height: 928 })
-  await link('Incidents').click()
+  await link('Full history →').click()
+  await field('Status').selectOption('ACTIVE')
+  await button('Clear monitor filter').click()
+  await page.reload({ waitUntil: 'networkidle' })
+  assert.equal(await field('Status').inputValue(), 'ACTIVE')
+  assert.equal(new URL(page.url()).searchParams.has('monitorId'), false)
   await link('View').click()
   await button('Acknowledge').click()
   await text('Acknowledged').waitFor()
@@ -98,16 +112,37 @@ try {
   await button('Delete').click()
   await button('Delete monitor').click()
   await text('No monitors yet').waitFor()
+  await link('Settings').click()
+  await field('Full name').fill('Demo Reviewer')
+  const saveField = async (name) => {
+    const changed = page.waitForResponse((r) => r.url().endsWith('/users/' + name))
+    await page
+      .locator('.settings form')
+      .filter({
+        has: page.getByLabel(name === 'profile' ? 'Full name' : 'New password', { exact: true }),
+      })
+      .getByRole('button', { name: 'Save changes' })
+      .click()
+    assert.equal((await changed).status(), 200)
+  }
+  await saveField('profile')
+  await link('Profile for Demo Reviewer').waitFor()
+  const newPassword = randomBytes(16).toString('hex') + 'Zz7'
+  await field('Current password').fill(password)
+  await field('New password').fill(newPassword)
+  await saveField('password')
+  await page.reload({ waitUntil: 'networkidle' })
+  await link('Profile for Demo Reviewer').waitFor()
   await button('Log out').click()
   await text('Welcome back').waitFor()
   await field('Email').fill(email)
-  await field('Password').fill(password)
+  await field('Password').fill(newPassword)
   await button('Log in').click()
   await text('Resolved').waitFor()
   await text('No matching monitors.').waitFor()
   assert.deepEqual(errors, [])
   console.log(
-    'Passed mobile and desktop registration, failure, acknowledgement, notes, recovery, analytics, pause, resume, deletion and re-login.',
+    'Passed mobile and desktop registration, failure, filtering, acknowledgement, notes, recovery, analytics, pause, resume, deletion, profile and password updates and re-login.',
   )
 } catch (e) {
   console.log(page.url(), (await page.locator('body').innerText()).slice(0, 1000), errors)

@@ -21,5 +21,5 @@ export function duration(n) {
     .slice(seconds >= 3600 ? 0 : seconds >= 60 ? 1 : 2)
     .join(' ')
 }
-export const elapsed = (i) => duration(i.durationMs ?? Date.now() - new Date(i.detectedAt))
+export const elapsed = (i) => duration(i.durationMs ?? i.elapsedMs)
 export const label = (s) => s.charAt(0) + s.slice(1).toLowerCase()

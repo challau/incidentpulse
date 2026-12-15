@@ -19,17 +19,12 @@ import { duration, ms, percent } from '../utils/format'
 export default function Dashboard({ analytics = false }) {
   const [range, setRange] = useState('24h'),
     [page, setPage] = useState(1)
-  const { add, notify } = useOutletContext()
+  const { add } = useOutletContext()
   const q = useData(
     '/dashboard/stats?range=' + range,
     '/monitors?range=' + range + '&page=' + page + '&limit=' + (analytics ? 10 : 5),
     ...(analytics ? [] : ['/dashboard/activity?range=' + range]),
   )
-  const done = (text) => {
-    notify(text)
-    if (page > 1 && text === 'Monitor deleted') setPage(1)
-    else q.refresh()
-  }
   return (
     <>
       <div className="between">
@@ -71,7 +66,7 @@ export default function Dashboard({ analytics = false }) {
                 title={analytics ? 'Monitor performance' : 'Monitor status'}
                 action={<Link to="/monitors">All monitors →</Link>}
               >
-                <MonitorTable compact={!analytics} rows={list.rows} done={done} />
+                <MonitorTable compact={!analytics} rows={list.rows} refresh={q.refresh} />
                 {analytics && <Paging data={list} set={setPage} />}
               </Panel>
               {!analytics && (

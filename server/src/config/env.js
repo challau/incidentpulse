@@ -26,7 +26,7 @@ export function config(source = process.env) {
         ),
       HEALTH_CHECK_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
       SMTP_HOST: z.string().optional(),
-      SMTP_PORT: z.coerce.number().default(587),
+      SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
       SMTP_USER: z.string().optional(),
       SMTP_PASS: z.string().optional(),
       EMAIL_FROM: z.string().optional(),

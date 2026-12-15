@@ -34,18 +34,18 @@ Example request body for creation. Replace the hostname with an approved service
 }
 ```
 
-| Method | Path                  | Behavior                                                                                                      |
-| ------ | --------------------- | ------------------------------------------------------------------------------------------------------------- |
-| POST   | /monitors             | Requires name and URL. The remaining fields default to the values above. Returns 201 PENDING. Limit 30/min/IP |
-| GET    | /monitors             | Page of monitors with metrics and up to 32 recent pass flags. Supports search, status, sort and range         |
-| GET    | /monitors/:id         | Current configuration and last result                                                                         |
-| PATCH  | /monitors/:id         | Non-empty subset of create fields. Editing a running monitor schedules an immediate check                     |
-| DELETE | /monitors/:id         | Archive, 204. Ongoing incidents block deletion and URL changes                                                |
-| POST   | /monitors/:id/pause   | Suspends scheduling                                                                                           |
-| POST   | /monitors/:id/resume  | Restores the prior status and schedules a check                                                               |
-| POST   | /monitors/:id/check   | Waits for one completed check, 12/min/IP. A failed website still returns API 200 with success=false           |
-| GET    | /monitors/:id/history | Newest checks first. Supports range and paging                                                                |
-| GET    | /monitors/:id/stats   | Range summary, current counts, recent incidents and chart buckets                                             |
+| Method | Path                  | Behavior                                                                                                             |
+| ------ | --------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| POST   | /monitors             | Requires name and URL. The remaining fields default to the values above. Returns 201 PENDING. Limit 30/min/IP        |
+| GET    | /monitors             | Page of monitors with metrics and up to 32 recent pass flags. Supports search, status, sort and range                |
+| GET    | /monitors/:id         | Current configuration and last result                                                                                |
+| PATCH  | /monitors/:id         | Non-empty subset of create fields. URL, status expectation, timeout or interval changes trigger a check when running |
+| DELETE | /monitors/:id         | Archive, 204. Ongoing incidents block deletion and URL changes                                                       |
+| POST   | /monitors/:id/pause   | Suspends scheduling                                                                                                  |
+| POST   | /monitors/:id/resume  | Restores the prior status and schedules a check                                                                      |
+| POST   | /monitors/:id/check   | Waits for one completed check, 12/min/IP. A failed website still returns API 200 with success=false                  |
+| GET    | /monitors/:id/history | Newest checks first. Supports range and paging                                                                       |
+| GET    | /monitors/:id/stats   | Range summary, current counts, recent incidents and chart buckets                                                    |
 
 Allowed intervals in seconds are 60, 300, 600 and 1800. Timeout accepts 1000–30000 ms. Expected status accepts 200–599. Monitor filters accept PENDING, UP, DOWN or PAUSED. Sort by name, response (slowest first) or recent. Example `GET /api/monitors?search=checkout&status=UP&sort=response&page=1&limit=10&range=7d`.
 
@@ -64,6 +64,8 @@ Allowed intervals in seconds are 60, 300, 600 and 1800. Timeout accepts 1000–3
 | GET    | /analytics/incidents       | Array of at and incidents detected                                                                                   |
 
 Incident statuses are OPEN, ACKNOWLEDGED and RESOLVED. ACTIVE includes both unresolved statuses. List responses contain rows, total, page and pages. Pages start at 1, limit defaults to 10 and is capped at 100. Ranges are 24h, 7d or 30d. The default is 24h except for the incident list which defaults to all dates. Unavailable metrics are null.
+
+Incident lists, detail reads and recent incidents include `elapsedMs` from the server clock. Resolved records also have a stored `durationMs`. Reports count incidents overlapping the selected range and clip each downtime interval to both boundaries. Charts count only new detections. A recovery exactly at the start contributes no overlap. For example, an outage that started yesterday and ended two seconds into today's range adds 2,000 ms to recorded downtime and zero new detections.
 
 ## Error handling
 

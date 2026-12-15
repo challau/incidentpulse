@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useParams, Link, useOutletContext } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -11,6 +12,7 @@ export default function Incident() {
     { notify } = useOutletContext(),
     path = '/incidents/' + id
   const q = useData(path)
+  const [acknowledging, setAcknowledging] = useState(false)
   const {
     register,
     handleSubmit,
@@ -29,12 +31,15 @@ export default function Incident() {
     }
   }
   async function acknowledge() {
+    setAcknowledging(true)
     try {
       await api.patch(path + '/acknowledge')
       q.refresh()
       notify('Incident acknowledged')
     } catch (e) {
       notify(e.message)
+    } finally {
+      setAcknowledging(false)
     }
   }
   return (
@@ -55,7 +60,7 @@ export default function Incident() {
             title={i.errorMessage}
             action={
               i.status === 'OPEN' && (
-                <Button variant="primary" onClick={acknowledge}>
+                <Button variant="primary" disabled={acknowledging} onClick={acknowledge}>
                   Acknowledge
                 </Button>
               )

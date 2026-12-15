@@ -9,6 +9,11 @@
   "engines": {
     "node": ">=22.13.0"
   },
+  "overrides": {
+    "mongodb-memory-server-core": {
+      "mongodb": "7.9.1"
+    }
+  },
   "scripts": {
     "setup": "node scripts/setup.js",
     "dev": "concurrently -k -n api,web \"npm run dev -w server\" \"npm run dev -w client\"",

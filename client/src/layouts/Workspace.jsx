@@ -87,7 +87,7 @@ export default function Workspace() {
           </div>
         </header>
         <main>
-          <Outlet key={revision} context={{ add, notify, signOut }} />
+          <Outlet context={{ add, notify, signOut, monitorRevision: revision }} />
         </main>
       </div>
       {edit && (

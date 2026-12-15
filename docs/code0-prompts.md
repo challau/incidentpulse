@@ -16,8 +16,8 @@ These are proposed exercises. After each session save the real interaction, insp
 
 ## 4. React component refactoring
 
-> Review MonitorActions, Lists, Dashboard and Monitor. Replace branching on human-readable success messages with a typed-by-convention JavaScript action value. Keep the UI wording, navigation behavior and deletion confirmation. Suggest React Testing Library assertions for both detail and list views.
+> Review MonitorActions, Lists, Dashboard and Monitor. Review deletion from a monitor detail page and from the last row of a paginated list. Suggest a small refactor for page recovery, preserving filters and avoiding a fetch of a deleted monitor. Describe a React Testing Library test for each route.
 
 ## 5. Automated testing and additional edge cases
 
-> Design a deterministic integration test for an outage that started before the 24-hour range and ended inside it. Verify clipped downtime, incident counts, chart frequency and empty bins. Use a temporary MongoDB database and avoid external requests.
+> Review server/tests/integration/analytics.test.js. Extend the time-boundary cases to two monitors with simultaneous outages. Verify the dashboard and per-monitor downtime sums separately, including empty buckets. Use a temporary MongoDB database and avoid external requests.

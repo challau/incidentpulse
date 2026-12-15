@@ -35,7 +35,8 @@ if (demo) {
   )
 }
 const close = await start(env, resolve, '127.0.0.1')
-const vite = spawn(process.execPath, ['../node_modules/vite/bin/vite.js'], {
+const port = new URL(env.CLIENT_URL).port || '5173'
+const vite = spawn(process.execPath, ['../node_modules/vite/bin/vite.js', '--port', port], {
   cwd: 'client',
   env: { ...process.env, VITE_DEMO: demo ? '1' : '0', VITE_API_URL: '/api' },
   stdio: 'inherit',
@@ -49,6 +50,10 @@ async function stop() {
   fixture?.close()
   await mongo.stop({ doCleanup: demo, force: false })
 }
-vite.once('exit', stop)
+vite.once('exit', (code) => {
+  // An occupied Vite port must also fail the parent npm command.
+  if (!closing && code) process.exitCode = code
+  return stop()
+})
 process.once('SIGINT', stop)
 process.once('SIGTERM', stop)

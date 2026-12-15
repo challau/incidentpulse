@@ -4,7 +4,9 @@
 
 Express handles HTTP requests. The scheduler runs independently inside the same process. Both call `createEngine().run`. A single set tracks IDs with work in flight. Manual requests and edits acquire the same lock. A busy monitor or full pool returns 409. The scheduler queries MongoDB every second, starts only as many checks as there are free slots and sorts the oldest due time first. Different monitors can complete independently.
 
-The due time is the previous completion plus the interval. Registering, resuming or editing makes a running monitor due immediately. Pausing remembers the previous status, sets the due time to null and keeps the failure streak. Manual checks count in the same history and reschedule the next run.
+The scheduler advances from the previous due time to the first interval boundary after completion. If a 60-second check due at 12:00 finishes at 12:00:10, the next slot stays at 12:01. A restart triggers one overdue check and skips missed slots. Manual checks count in history and the failure streak. They preserve future slots, so a scheduled check can follow shortly after a manual one.
+
+Creation, resume and a changed interval schedule an immediate check. Name and notification edits preserve the schedule. Pausing stores the previous status and clears the due time. Changing the URL, timeout or expected code starts a fresh streak and clears the previous observation from the current status panel. History is retained. For a monitor already DOWN, changing its timeout or expected code preserves the incident and streak until a check succeeds. The URL cannot change during an active incident. Changes made while paused take effect on resume.
 
 ```mermaid
 sequenceDiagram

@@ -1,44 +1,36 @@
-import { useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { useData } from '../hooks/useData'
 import { Panel, State, Paging, Updated } from '../components/ui/Core'
 import { History } from '../components/incidents/History'
 import { MonitorTable, Empty } from '../components/monitors/Table'
 import { label } from '../utils/format'
 export default function Lists({ incidents = false }) {
-  const [page, setPage] = useState(1),
-    [filters, set] = useState(() =>
-      incidents && new URLSearchParams(location.search).has('monitorId')
-        ? { monitorId: new URLSearchParams(location.search).get('monitorId') }
-        : {},
-    )
-  const { add, notify } = useOutletContext()
+  const [filters, setFilters] = useSearchParams()
+  const { add } = useOutletContext()
   const kind = incidents ? 'incidents' : 'monitors'
-  const q = useData('/' + kind + '?' + new URLSearchParams({ ...filters, page }))
+  const q = useData('/' + kind + '?' + filters)
   const statuses = incidents
     ? ['ACTIVE', 'OPEN', 'ACKNOWLEDGED', 'RESOLVED']
     : ['PENDING', 'UP', 'DOWN', 'PAUSED']
+  function update(key, value) {
+    const next = new URLSearchParams(filters)
+    if (key !== 'page') next.delete('page')
+    if (value) next.set(key, value)
+    else next.delete(key)
+    setFilters(next, { replace: key === 'search' })
+  }
   function field(key) {
     return {
-      value: filters[key] || '',
-      onChange: (e) => {
-        const next = { ...filters, [key]: e.target.value }
-        if (!next[key]) delete next[key]
-        set(next)
-        setPage(1)
-      },
+      value: filters.get(key) || '',
+      onChange: (e) => update(key, e.target.value),
     }
-  }
-  function done(value) {
-    notify(value)
-    if (value === 'Monitor deleted' && page > 1) setPage(1)
-    else q.refresh()
   }
   return (
     <>
       <div className="toolbar">
         <input
           type="search"
+          maxLength={100}
           placeholder={'Search ' + kind}
           aria-label={'Search ' + kind}
           {...field('search')}
@@ -65,12 +57,14 @@ export default function Lists({ incidents = false }) {
             <option value="recent">Recently checked</option>
           </select>
         )}
-        {filters.monitorId && <button onClick={() => set({})}>Clear monitor filter</button>}
+        {incidents && filters.has('monitorId') && (
+          <button onClick={() => update('monitorId', '')}>Clear monitor filter</button>
+        )}
         <Updated query={q} />
       </div>
       <State query={q}>
         {(data) =>
-          !incidents && !data.total && !filters.search && !filters.status ? (
+          !incidents && !data.total && !filters.get('search') && !filters.get('status') ? (
             <Empty add={add} />
           ) : (
             <Panel
@@ -80,9 +74,9 @@ export default function Lists({ incidents = false }) {
               {incidents ? (
                 <History rows={data.rows} />
               ) : (
-                <MonitorTable rows={data.rows} done={done} />
+                <MonitorTable rows={data.rows} refresh={q.refresh} />
               )}
-              <Paging set={setPage} data={data} />
+              <Paging set={(page) => update('page', page)} data={data} />
             </Panel>
           )
         }

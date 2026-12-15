@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { monitorDefaults } from '../../../shared/validation.js'
 const { Schema, model } = mongoose
 const ref = (name) => ({ type: Schema.Types.ObjectId, ref: name, required: true })
 const requiredString = { type: String, required: true }
@@ -18,9 +19,9 @@ const monitor = new Schema(
     userId: ref('User'),
     name: requiredString,
     url: requiredString,
-    intervalSeconds: { type: Number, default: 60 },
-    timeoutMs: { type: Number, default: 10000 },
-    expectedStatusCode: { type: Number, default: 200 },
+    intervalSeconds: { type: Number, default: monitorDefaults.intervalSeconds },
+    timeoutMs: { type: Number, default: monitorDefaults.timeoutMs },
+    expectedStatusCode: { type: Number, default: monitorDefaults.expectedStatusCode },
     status: { type: String, enum: ['PENDING', 'UP', 'DOWN', 'PAUSED'], default: 'PENDING' },
     consecutiveFailures: { type: Number, default: 0 },
     lastStatusCode: Number,
@@ -28,7 +29,7 @@ const monitor = new Schema(
     lastCheckedAt: Date,
     lastError: String,
     nextCheckAt: { type: Date, default: Date.now },
-    notificationsEnabled: { type: Boolean, default: true },
+    notificationsEnabled: { type: Boolean, default: monitorDefaults.notificationsEnabled },
     previousStatus: String,
     deletedAt: { type: Date, default: null },
   },

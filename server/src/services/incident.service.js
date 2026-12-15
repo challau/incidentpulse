@@ -1,4 +1,21 @@
 import { Incident, Notification, User } from '../models/index.js'
+export function withElapsed(incident, now = new Date()) {
+  // Recovery can commit between capturing the report time and reading incidents.
+  const elapsedMs = Math.max(0, now - incident.detectedAt)
+  if (incident.resolvedAt > now || incident.acknowledgedAt > now) {
+    const acknowledged = incident.acknowledgedAt && incident.acknowledgedAt <= now
+    return {
+      ...incident,
+      active: true,
+      status: acknowledged ? 'ACKNOWLEDGED' : 'OPEN',
+      acknowledgedAt: acknowledged ? incident.acknowledgedAt : null,
+      resolvedAt: null,
+      durationMs: null,
+      elapsedMs,
+    }
+  }
+  return { ...incident, elapsedMs: incident.durationMs ?? elapsedMs }
+}
 async function queue(monitor, incident, type, session) {
   const user = await User.findById(monitor.userId).session(session)
   if (!monitor.notificationsEnabled || !user?.emailNotificationsEnabled) return

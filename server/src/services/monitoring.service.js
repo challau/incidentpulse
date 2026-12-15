@@ -2,6 +2,14 @@ import mongoose from 'mongoose'
 import { Monitor, HealthCheck } from '../models/index.js'
 import { ensure } from '../utils/http.js'
 import { transition } from './incident.service.js'
+// Maintain the original cadence. One completed probe covers any missed slots.
+export function nextDueAt(due, finished, seconds) {
+  if (due > finished) return due
+  const interval = seconds * 1000
+  const start = due ?? finished
+  const slots = Math.floor((finished - start) / interval) + 1
+  return new Date(+start + slots * interval)
+}
 export function createEngine(probe, concurrency = 6) {
   const busy = new Set()
   let stopping = false,
@@ -39,7 +47,7 @@ export function createEngine(probe, concurrency = 6) {
           lastResponseTimeMs: check.responseTimeMs,
           lastStatusCode: check.statusCode,
           lastError: check.errorMessage,
-          nextCheckAt: new Date(+check.checkedAt + current.intervalSeconds * 1000),
+          nextCheckAt: nextDueAt(current.nextCheckAt, check.checkedAt, current.intervalSeconds),
         })
         await transition(current, check, session)
         await current.save({ session })

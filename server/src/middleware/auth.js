@@ -24,7 +24,7 @@ export async function authorize(req, res, next) {
       algorithms: ['HS256'],
     })
   } catch {
-    clear(res)
+    // A delayed 401 must not clear a cookie issued by a newer login.
     throw new ApiError(401, 'Please sign in again.')
   }
   req.user = await User.findOne({ _id: payload.sub, tokenVersion: payload.version })

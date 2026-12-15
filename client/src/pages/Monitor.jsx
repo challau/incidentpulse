@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams, Link, useOutletContext } from 'react-router-dom'
+import { useParams, Link } from 'react-router-dom'
 import { useData } from '../hooks/useData'
 import { Panel, State, Stats, Status, Updated, Range, Paging } from '../components/ui/Core'
 import { MonitorActions, Bars } from '../components/monitors/Table'
@@ -8,8 +8,7 @@ import { Trends } from '../components/charts/Trends'
 import { Checks } from '../components/dashboard/Checks'
 import { duration, ms, percent, date } from '../utils/format'
 export default function Monitor() {
-  const { id } = useParams(),
-    { notify } = useOutletContext()
+  const { id } = useParams()
   const [range, set] = useState('24h'),
     [page, setPage] = useState(1)
   const path = '/monitors/' + id
@@ -41,14 +40,7 @@ export default function Monitor() {
               <Status value={m.status} />
             </div>
             <div className="between">
-              <MonitorActions
-                monitor={m}
-                detail
-                done={(text) => {
-                  notify(text)
-                  if (text !== 'Monitor deleted') q.refresh()
-                }}
-              />
+              <MonitorActions monitor={m} detail refresh={q.refresh} />
               <Updated query={q} />
             </div>
             <Panel
@@ -58,6 +50,7 @@ export default function Monitor() {
               <div className="inset">
                 Every {m.intervalSeconds / 60} min · Last checked {date(m.lastCheckedAt)} · HTTP{' '}
                 {m.lastStatusCode ?? 'N/A'} · Expected {m.expectedStatusCode}
+                <small>Next scheduled check · {date(m.nextCheckAt)}</small>
                 {m.lastError && (
                   <p className="failure">
                     Latest failure — {m.lastError} ({m.consecutiveFailures} consecutive)

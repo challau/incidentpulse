@@ -3,23 +3,26 @@ import { api } from '../services/api'
 const Auth = createContext(null)
 export const useAuth = () => useContext(Auth)
 export function AuthProvider({ children }) {
-  const [user, updateUser] = useState(),
-    [error, setError] = useState('')
+  const [{ user, error }, setSession] = useState({})
   function setUser(value) {
-    updateUser(value)
-    setError('')
+    setSession({ user: value })
   }
   useEffect(() => {
-    const expired = () => updateUser(null)
+    const controller = new AbortController()
+    const expired = () => setUser(null)
+    function initialize(session) {
+      if (!controller.signal.aborted)
+        setSession((current) => (current.user === undefined ? session : current))
+    }
     window.addEventListener('expired', expired)
     api
-      .get('/auth/me')
-      .then((value) => updateUser((current) => (current === undefined ? value : current)))
-      .catch((e) => {
-        if (e.status !== 401) setError(e.message)
-        updateUser((current) => (current === undefined ? null : current))
-      })
-    return () => window.removeEventListener('expired', expired)
+      .get('/auth/me', { signal: controller.signal })
+      .then((user) => initialize({ user }))
+      .catch((e) => initialize({ user: null, error: e.status === 401 ? '' : e.message }))
+    return () => {
+      controller.abort()
+      window.removeEventListener('expired', expired)
+    }
   }, [])
   async function logout() {
     await api.post('/auth/logout')

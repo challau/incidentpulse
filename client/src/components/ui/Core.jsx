@@ -55,6 +55,12 @@ export function Status({ value }) {
   )
 }
 export function Paging({ data, set }) {
+  if (data.page > 1 && data.page > data.pages)
+    return (
+      <div className="paging">
+        <Button onClick={() => set(Math.max(1, data.pages))}>Return to available results</Button>
+      </div>
+    )
   return (
     data.pages > 1 && (
       <div className="paging">

@@ -30,7 +30,11 @@ export async function signIn(req, res) {
   send(res, publicUser(user))
 }
 export async function logout(req, res) {
-  await User.updateOne({ _id: req.user.id }, { $inc: { tokenVersion: 1 } })
+  const result = await User.updateOne(
+    { _id: req.user.id, tokenVersion: req.user.tokenVersion },
+    { $inc: { tokenVersion: 1 } },
+  )
+  ensure(result.matchedCount, 409, 'Session changed. Reload before signing out.')
   clear(res)
   res.sendStatus(204)
 }

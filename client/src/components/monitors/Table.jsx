@@ -1,7 +1,7 @@
 import { Modal } from '../ui/Modal'
 import * as Dropdown from '@radix-ui/react-dropdown-menu'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useOutletContext } from 'react-router-dom'
 import {
   MoreHorizontal,
   Play,
@@ -16,7 +16,8 @@ import { api } from '../../services/api'
 import { date, ms, percent } from '../../utils/format'
 import { Button, Status, Notice } from '../ui/Core'
 import { Editor } from './Editor'
-export function MonitorActions({ monitor: m, done, detail = false }) {
+export function MonitorActions({ monitor: m, refresh, detail = false }) {
+  const { notify } = useOutletContext()
   const [modal, set] = useState(''),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false)
@@ -26,15 +27,18 @@ export function MonitorActions({ monitor: m, done, detail = false }) {
     set('')
     setError('')
   }
+  function done(message, action) {
+    notify(message)
+    if (detail && action === 'delete') navigate('/monitors', { replace: true })
+    else refresh()
+  }
   async function run(action) {
     setBusy(true)
     setError('')
     const path = '/monitors/' + m._id
     try {
-      if (action === 'delete') {
-        await api.delete(path)
-        if (detail) navigate('/monitors')
-      } else await api.post(path + '/' + action)
+      if (action === 'delete') await api.delete(path)
+      else await api.post(path + '/' + action)
       close()
       done(
         {
@@ -43,6 +47,7 @@ export function MonitorActions({ monitor: m, done, detail = false }) {
           delete: 'Monitor deleted',
           check: 'Check completed',
         }[action],
+        action,
       )
     } catch (e) {
       setError(e.message)
@@ -115,7 +120,7 @@ export function Bars({ results }) {
     </div>
   )
 }
-export function MonitorTable({ rows, done, compact = false }) {
+export function MonitorTable({ rows, refresh, compact = false }) {
   if (!rows.length) return <p className="empty">No matching monitors.</p>
   return (
     <div className="scroller">
@@ -157,7 +162,7 @@ export function MonitorTable({ rows, done, compact = false }) {
               )}
               <td>{date(m.lastCheckedAt)}</td>
               <td>
-                <MonitorActions monitor={m} done={done} />
+                <MonitorActions monitor={m} refresh={refresh} />
               </td>
             </tr>
           ))}

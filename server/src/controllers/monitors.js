@@ -1,4 +1,4 @@
-import { monitorSchema } from '../../../shared/validation.js'
+import { monitorPatch, monitorSchema } from '../../../shared/validation.js'
 import { Monitor, Incident, HealthCheck } from '../models/index.js'
 import { send, ensure } from '../utils/http.js'
 import { monitorQuery, paging, pageOf, pattern, since, range } from '../validators/query.js'
@@ -29,7 +29,7 @@ export async function list(req, res) {
       .lean(),
     Monitor.countDocuments(filter),
   ])
-  send(res, pageOf(await withPerformance(req.user._id, monitors, since(q.range)), total, q))
+  send(res, pageOf(await withPerformance(req.user._id, monitors, q.range), total, q))
 }
 export async function get(req, res) {
   send(res, await find(req))
@@ -41,7 +41,12 @@ export async function stats(req, res) {
 export async function history(req, res) {
   const m = await find(req),
     q = paging.parse(req.query)
-  const filter = { userId: req.user._id, monitorId: m._id, checkedAt: { $gte: since(q.range) } }
+  const now = new Date()
+  const filter = {
+    userId: req.user._id,
+    monitorId: m._id,
+    checkedAt: { $gte: since(q.range, now), $lte: now },
+  }
   const [rows, total] = await Promise.all([
     HealthCheck.find(filter)
       .sort({ checkedAt: -1, _id: -1 })
@@ -79,27 +84,32 @@ export const mutate = (action) => async (req, res) => {
       await monitor.save()
       return res.sendStatus(204)
     } else {
-      ensure(req.body && Object.keys(req.body).length, 400, 'Provide a field to update.')
-      const changes = monitorSchema.partial().parse(req.body)
-      if (changes.url && changes.url !== monitor.url) {
+      const changes = monitorPatch.parse(req.body)
+      const changed = (key) => Object.hasOwn(changes, key) && changes[key] !== monitor[key]
+      const probeChanged = ['url', 'expectedStatusCode', 'timeoutMs'].some(changed)
+      if (changed('url')) {
         ensure(
           !(await Incident.exists({ monitorId: monitor.id, active: true })),
           409,
           'Wait for recovery before changing the URL.',
         )
         await resolve(changes.url, AbortSignal.timeout(5000))
+      }
+      const paused = monitor.status === 'PAUSED'
+      const state = paused ? 'previousStatus' : 'status'
+      // A change of check rules starts a fresh streak. Only a pass can end an outage.
+      if (probeChanged && monitor[state] !== 'DOWN') {
         Object.assign(monitor, {
+          [state]: 'PENDING',
           consecutiveFailures: 0,
           lastCheckedAt: null,
           lastStatusCode: null,
           lastResponseTimeMs: null,
           lastError: null,
         })
-        if (monitor.status === 'PAUSED') monitor.previousStatus = 'PENDING'
-        else monitor.status = 'PENDING'
       }
-      for (const key of Object.keys(req.body)) monitor[key] = changes[key]
-      if (monitor.status !== 'PAUSED') monitor.nextCheckAt = new Date()
+      if (!paused && (probeChanged || changed('intervalSeconds'))) monitor.nextCheckAt = new Date()
+      Object.assign(monitor, changes)
     }
     await monitor.save()
     send(res, monitor)

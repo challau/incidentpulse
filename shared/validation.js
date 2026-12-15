@@ -30,7 +30,13 @@ export const changePassword = z.strictObject({
   password,
 })
 export const intervals = [60, 300, 600, 1800]
-export const monitorSchema = z.strictObject({
+export const monitorDefaults = {
+  intervalSeconds: 60,
+  timeoutMs: 10000,
+  expectedStatusCode: 200,
+  notificationsEnabled: true,
+}
+const monitorFields = z.strictObject({
   name,
   url: z
     .string()
@@ -52,12 +58,23 @@ export const monitorSchema = z.strictObject({
         return false
       }
     }, 'Use a public HTTP or HTTPS URL without credentials, custom ports or fragments'),
-  intervalSeconds: z
-    .number()
-    .refine((n) => intervals.includes(n), 'Select a valid interval')
-    .default(60),
-  timeoutMs: z.number().int().min(1000).max(30000).default(10000),
-  expectedStatusCode: z.number().int().min(200).max(599).default(200),
-  notificationsEnabled: z.boolean().default(true),
+  intervalSeconds: z.number().refine((n) => intervals.includes(n), 'Select a valid interval'),
+  timeoutMs: z.number().int().min(1000).max(30000),
+  expectedStatusCode: z.number().int().min(200).max(599),
+  notificationsEnabled: z.boolean(),
+})
+// Keep creation defaults out of PATCH so omitted fields never overwrite saved settings.
+export const monitorPatch = monitorFields
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Provide a field to update.')
+export const monitorSchema = monitorFields.extend({
+  intervalSeconds: monitorFields.shape.intervalSeconds.default(monitorDefaults.intervalSeconds),
+  timeoutMs: monitorFields.shape.timeoutMs.default(monitorDefaults.timeoutMs),
+  expectedStatusCode: monitorFields.shape.expectedStatusCode.default(
+    monitorDefaults.expectedStatusCode,
+  ),
+  notificationsEnabled: monitorFields.shape.notificationsEnabled.default(
+    monitorDefaults.notificationsEnabled,
+  ),
 })
 export const note = z.strictObject({ text: z.string().trim().min(1, 'Enter a note').max(2000) })

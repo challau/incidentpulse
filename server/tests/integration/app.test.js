@@ -79,6 +79,19 @@ afterAll(async () => {
   await mongo?.stop()
 })
 it('requires authentication', () => request(app).get('/api/monitors').expect(401))
+it('does not erase a newer login cookie on a late unauthorized response', async () => {
+  const response = await request(app).get('/api/auth/me').expect(401)
+  expect(response.headers['set-cookie']).toBeUndefined()
+})
+it('requires both the expected origin and custom header for writes', async () => {
+  await owner.post('/api/auth/login').set('Origin', env.CLIENT_URL).send(credentials).expect(403)
+  await owner
+    .post('/api/auth/login')
+    .set('Origin', 'https://other.example.test')
+    .set('X-IncidentPulse', '1')
+    .send(credentials)
+    .expect(403)
+})
 it('rejects writes without CSRF protection', () =>
   owner.post('/api/auth/register').send(registration).expect(403))
 it('registers and hides password hash', async () => {
@@ -96,7 +109,10 @@ it('logs out and invalidates old JWT', async () => {
 })
 it('rejects incorrect login', () =>
   post('/auth/login', { ...credentials, password: 'wrong' }).expect(401))
-it('signs in', () => post('/auth/login', credentials).expect(200))
+it('signs in', async () => {
+  const response = await post('/auth/login', credentials).expect(200)
+  token = response.headers['set-cookie'][0].split(';')[0]
+})
 it('changes profile and password', async () => {
   await write(owner, 'patch', '/users/profile', { name: 'Updated' }).expect(200)
   await write(owner, 'patch', '/users/password', {
@@ -104,6 +120,7 @@ it('changes profile and password', async () => {
     password: 'Another123',
   }).expect(200)
   expect((await get('/auth/me')).name).toBe('Updated')
+  await request(app).get('/api/auth/me').set('Cookie', token).expect(401)
 })
 it.each(['bad', 'https://other.example.org', 'http://private.example.org'])(
   'rejects unsafe target %s',
@@ -196,11 +213,23 @@ it('resets after a single failure', async () => {
   expect(await get(path)).toMatchObject({ consecutiveFailures: 0, status: 'UP' })
   expect(await Incident.countDocuments()).toBe(0)
 })
-it('opens exactly on failure three', async () => {
+it('rolls back the third failure if queuing fails and opens once on retry', async () => {
   code = 503
   await result()
   await result()
   expect(await Incident.countDocuments()).toBe(0)
+  const before = await HealthCheck.countDocuments()
+  const failure = vi
+    .spyOn(Notification, 'create')
+    .mockRejectedValueOnce(new Error('Queue unavailable'))
+  try {
+    await expect(result()).rejects.toThrow('Queue unavailable')
+    expect(await HealthCheck.countDocuments()).toBe(before)
+    expect(await Incident.countDocuments()).toBe(0)
+    expect(await get(path)).toMatchObject({ status: 'UP', consecutiveFailures: 2 })
+  } finally {
+    failure.mockRestore()
+  }
   await result()
   expect((await get(path)).status).toBe('DOWN')
   incident = await Incident.findOne()
@@ -230,6 +259,7 @@ it('acknowledges once, stores notes, and remains active', async () => {
   await result()
   expect(await get(url)).toMatchObject({
     active: true,
+    elapsedMs: expect.any(Number),
     status: 'ACKNOWLEDGED',
     notes: [{ text: 'Investigating' }],
   })
@@ -328,4 +358,52 @@ it('limits manual requests even for missing IDs', async () => {
   const statuses = []
   for (let i = 0; i < 13; i++) statuses.push((await post(path + '/check')).status)
   expect(statuses).toContain(429)
+})
+it('keeps the scheduled time on manual checks and non-probe edits', async () => {
+  const settings = {
+    intervalSeconds: 600,
+    timeoutMs: 1234,
+    expectedStatusCode: 201,
+    notificationsEnabled: false,
+  }
+  const monitor = (await post('/monitors', { ...input, ...settings }).expect(201)).body.data
+  const url = '/monitors/' + monitor._id
+  const due = new Date(Date.now() + 45000)
+  await Monitor.updateOne({ _id: monitor._id }, { nextCheckAt: due })
+  await engine.run(monitor._id)
+  expect((await get(url)).nextCheckAt).toBe(due.toISOString())
+  await write(owner, 'patch', url, { name: 'Cosmetic edit' }).expect(200)
+  expect(await get(url)).toMatchObject({ ...settings, nextCheckAt: due.toISOString() })
+  await write(owner, 'patch', url, {}).expect(400)
+  await write(owner, 'patch', url, { status: 'UP' }).expect(400)
+})
+it('separates failure streaks across check rules and keeps active incidents through paused edits', async () => {
+  const monitor = (await post('/monitors', { ...input, expectedStatusCode: 201 }).expect(201)).body
+    .data
+  const url = '/monitors/' + monitor._id
+  const run = () => engine.run(monitor._id)
+  await run()
+  await run()
+  await post(url + '/pause').expect(200)
+  await write(owner, 'patch', url, { expectedStatusCode: 202 }).expect(200)
+  expect(await get(url)).toMatchObject({
+    status: 'PAUSED',
+    previousStatus: 'PENDING',
+    consecutiveFailures: 0,
+    nextCheckAt: null,
+  })
+  await post(url + '/resume').expect(200)
+  await run()
+  expect(await get(url)).toMatchObject({ status: 'PENDING', consecutiveFailures: 1 })
+  await run()
+  await run()
+  await post(url + '/pause').expect(200)
+  await write(owner, 'patch', url, { timeoutMs: 3000 }).expect(200)
+  await post(url + '/resume').expect(200)
+  await run()
+  expect(await get(url)).toMatchObject({ status: 'DOWN', consecutiveFailures: 4 })
+  await write(owner, 'patch', url, { expectedStatusCode: 200 }).expect(200)
+  await run()
+  expect(await get(url)).toMatchObject({ status: 'UP', consecutiveFailures: 0 })
+  expect(await Incident.find({ monitorId: monitor._id })).toMatchObject([{ status: 'RESOLVED' }])
 })

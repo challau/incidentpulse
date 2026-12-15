@@ -1,7 +1,7 @@
 import { Modal } from '../ui/Modal'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { intervals, monitorSchema } from '../../../../shared/validation'
+import { intervals, monitorSchema, monitorDefaults } from '../../../../shared/validation'
 import { api } from '../../services/api'
 import { Field, Button, Notice } from '../ui/Core'
 export function Editor({ monitor, close, done }) {
@@ -9,10 +9,7 @@ export function Editor({ monitor, close, done }) {
   const defaults = {
     name: '',
     url: demo ? 'https://demo.test/health' : '',
-    intervalSeconds: 60,
-    timeoutMs: 10000,
-    expectedStatusCode: 200,
-    notificationsEnabled: true,
+    ...monitorDefaults,
   }
   if (monitor) for (const key in defaults) defaults[key] = monitor[key]
   const {
