@@ -2,23 +2,23 @@
 
 No remote service is required for the local demonstration. These are instructions for the owner to use when ready. The hosting configuration has not been deployed.
 
-## Publish to GitHub
+## Update the public GitHub submission
 
-Run the checks and review every staged file, particularly screenshots and configuration. Keep real credentials, generated files and Code0 evidence containing private information out of Git. The repository is already initialized. Create an empty private repository in your own account if the assessment permits sharing.
+Frigga requires a public repository. [IncidentPulse](https://github.com/challau/incidentpulse) already has an `origin` remote. Before submission, summarize 3–5 completed Code0 activities directly in the README. Include what the extension contributed, what you independently verified and the outcome of each task. Keep credentials, generated files and private details from screenshots out of Git.
 
 ```sh
 npm test
 npm run lint
 npm run build
 git status --short --ignored
-git add .gitignore .env.example .prettierrc .prettierignore eslint.config.js package.json package-lock.json README.md vercel.json client server scripts shared docs
+git remote -v
+git add README.md docs/code0-experience.md
+# Review and stage any related source, test and documentation changes as well.
+git add -p
 git diff --cached --stat
 git diff --cached
-git commit -m "Build IncidentPulse monitoring and incident management"
-git remote -v
-# Only if no origin exists, replace YOUR_REMOTE_URL with your repository
-git remote add origin YOUR_REMOTE_URL
-git push -u origin main
+git commit -m "Document verified Code0 development activities"
+git push origin main
 ```
 
 ## Production topology

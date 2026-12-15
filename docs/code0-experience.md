@@ -1,6 +1,8 @@
 # Code0 activity record
 
-Complete these activities yourself using the [Code0 extension for VS Code](https://marketplace.visualstudio.com/items?itemName=frigga.code0). This is a blank evidence record. No use of the extension is claimed. Keep the [suggested prompts](code0-prompts.md) separate from what you actually submit. Capture the date, files and results while working. Redact tokens, account identifiers and private URLs.
+Choose 3–5 activities using the [Code0 extension for VS Code](https://marketplace.visualstudio.com/items?itemName=frigga.code0). This worksheet is blank. Keep the [suggested prompts](code0-prompts.md) separate from the actual interactions. Capture the date, files and results while working. Redact tokens, account identifiers and private URLs.
+
+For a three-task submission, try activities 2, 4 and 5. Check the scheduler against the implementation, run the React tests after the refactor and compare the date-boundary test with a hand calculation. In the [README](../README.md#ai-development-experience), summarize each completed task in your own words. Include the suggestion you used or rejected, what you verified yourself and the final result. Remove unused templates from the submission.
 
 ## 1. MongoDB schema review and indexing
 

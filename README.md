@@ -111,7 +111,7 @@ Use one always-running backend. Results represent one network location. A pause 
 
 Future work includes verified registration, distributed job leases, multi-region probes, hourly rollups and a provider with idempotent message delivery.
 
-## Verification and handoff
+## Verification
 
 ```sh
 npm test
@@ -123,9 +123,13 @@ npm run smoke
 
 Use `npm run format` for Prettier. Read the [test report](docs/testing.md), [REST reference](docs/api-documentation.md), [GitHub and deployment instructions](docs/deployment.md), [phase record](docs/phases.md) and [25 interview questions](docs/interview-preparation.md).
 
-The [Code0 worksheet](docs/code0-experience.md) is intentionally blank for the applicant. Use the [five suggested prompts](docs/code0-prompts.md) in the actual extension and record your own evidence.
-
 [Landing page](docs/screenshots/landing.png) · [Mobile landing page](docs/screenshots/mobile.png) · [Empty workspace](docs/screenshots/empty.png) · [Mobile monitor](docs/screenshots/mobile-monitor.png) · [Incident](docs/screenshots/incident.png)
+
+## AI development experience
+
+The Code0 activity record is pending. The [five proposed tasks](docs/code0-prompts.md) and [activity worksheet](docs/code0-experience.md) are preparation materials. No completed Code0 sessions are claimed here.
+
+<!-- Before submission, replace the paragraph above with 3–5 real Code0 activities. For each task, describe what Code0 contributed, how you independently checked it, and the observed outcome. Link to the relevant code, test or commit. -->
 
 ## Author
 
