@@ -1,0 +1,117 @@
+import { chromium } from 'playwright'
+import { randomBytes } from 'node:crypto'
+import assert from 'node:assert/strict'
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome' })
+const page = await browser.newPage({ viewport: { width: 1440, height: 928 } })
+page.setDefaultTimeout(8500)
+const errors = []
+page.on('pageerror', (e) => errors.push(e.message))
+page.on('response', (r) => {
+  if (r.status() >= 400 && r.status() !== 401) errors.push([r.status(), r.url()])
+})
+const button = (name) => page.getByRole('button', { name, exact: true }).first()
+const link = (name) => page.getByRole('link', { name, exact: true }).first()
+const field = (name) => page.getByLabel(name, { exact: true }).first()
+const text = (name) => page.getByText(name, { exact: true }).first()
+async function capture(name) {
+  await page.evaluate(() => document.fonts.ready)
+  await page.screenshot({ path: 'docs/screenshots/' + name + '.png', animations: 'disabled' })
+  assert(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    'Page overflow at ' + name,
+  )
+}
+const email = 'demo-' + Date.now() + '@example.test',
+  password = randomBytes(16).toString('hex') + 'Us9'
+try {
+  await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' })
+  assert.equal(
+    await page.locator('.landing').getAttribute('data-demo'),
+    '1',
+    'Start npm run demo first',
+  )
+  await capture('landing')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await capture('mobile')
+  await link('Start monitoring').click()
+  await field('Full name').fill('Demo Operator')
+  await field('Email').fill(email)
+  await field('Password').fill(password)
+  await field('Confirm password').fill(password)
+  await button('Create account').click()
+  await text('No monitors yet').waitFor()
+  await capture('empty')
+  await button('Add monitor').click()
+  await field('Monitor name').fill('Checkout API')
+  await field('Website URL').fill('https://demo.test/health')
+  await field('Expected HTTP status').fill('201')
+  await page.getByRole('dialog').getByRole('button', { name: 'Add monitor' }).click()
+  await link('Checkout API').click()
+  const path = page.url()
+  const monitor = async () =>
+    (await (await page.request.get(path.replace('/monitors', '/api/monitors'))).json()).data
+  async function waitForStatus(status) {
+    for (let i = 0; i < 40; i++) {
+      const m = await monitor()
+      if (m.status === status && m.lastCheckedAt) return m
+      await new Promise((ok) => setTimeout(ok, 150))
+    }
+    throw new Error('Missing state ' + status)
+  }
+  await waitForStatus('PENDING')
+  for (let n = 0; n < 2; n++) {
+    const checked = page.waitForResponse((r) => r.url().endsWith('/check'))
+    await button('Check now').click()
+    assert.equal((await checked).status(), 200)
+  }
+  await waitForStatus('DOWN')
+  await text('Down').waitFor()
+  await page.reload({ waitUntil: 'networkidle' })
+  await capture('mobile-monitor')
+  await page.setViewportSize({ width: 1440, height: 928 })
+  await link('Incidents').click()
+  await link('View').click()
+  await button('Acknowledge').click()
+  await text('Acknowledged').waitFor()
+  await field('Add a note').fill('Checking the expected HTTP status against the demo endpoint.')
+  await button('Save note').click()
+  await page.getByText('Investigation note added').waitFor()
+  await page.reload({ waitUntil: 'networkidle' })
+  await capture('incident')
+  await page.goto(path)
+  await button('Edit').click()
+  await field('Expected HTTP status').fill('200')
+  await button('Save changes').click()
+  await waitForStatus('UP')
+  await link('Overview').click()
+  await text('Resolved').waitFor()
+  await page.reload({ waitUntil: 'networkidle' })
+  await capture('dashboard')
+  await link('Analytics').click()
+  await field('Date range').selectOption('7d')
+  await text('Successful checks').waitFor()
+  await link('Monitors').click()
+  await link('Checkout API').click()
+  await button('Pause').click()
+  await button('Resume').click()
+  await button('Pause').waitFor()
+  await button('Delete').click()
+  await button('Delete monitor').click()
+  await text('No monitors yet').waitFor()
+  await button('Log out').click()
+  await text('Welcome back').waitFor()
+  await field('Email').fill(email)
+  await field('Password').fill(password)
+  await button('Log in').click()
+  await text('Resolved').waitFor()
+  await text('No matching monitors.').waitFor()
+  assert.deepEqual(errors, [])
+  console.log(
+    'Passed mobile and desktop registration, failure, acknowledgement, notes, recovery, analytics, pause, resume, deletion and re-login.',
+  )
+} catch (e) {
+  console.log(page.url(), (await page.locator('body').innerText()).slice(0, 1000), errors)
+  throw e
+} finally {
+  await browser.close()
+}

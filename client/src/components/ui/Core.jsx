@@ -1,0 +1,143 @@
+import { Link } from 'react-router-dom'
+import {
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
+  Eye,
+  EyeOff,
+  LoaderCircle,
+  TriangleAlert,
+} from 'lucide-react'
+import { useState } from 'react'
+import { label } from '../../utils/format'
+export function Brand() {
+  return (
+    <Link to="/" className="brand">
+      <img width="32" height="32" src="/mark.svg" alt="" />
+      IncidentPulse
+    </Link>
+  )
+}
+export function Button({ variant = '', className = '', ...props }) {
+  return <button className={'btn ' + variant + ' ' + className} {...props} />
+}
+export function Field({ title, error, type = 'text', hint, children, ...props }) {
+  const [visible, set] = useState(false)
+  return (
+    <label className="field">
+      <span>{title}</span>
+      {children || (
+        <span className="input-wrap">
+          <input aria-label={title} type={visible ? 'text' : type} {...props} />
+          {type === 'password' && (
+            <button
+              className="icon"
+              type="button"
+              onClick={() => set(!visible)}
+              aria-label={visible ? 'Hide password' : 'Show password'}
+            >
+              {visible ? <EyeOff /> : <Eye />}
+            </button>
+          )}
+        </span>
+      )}
+      {hint && <small>{hint}</small>}
+      {error && <small role="alert">{error.message}</small>}
+    </label>
+  )
+}
+export function Status({ value }) {
+  return (
+    <span className={'status ' + value}>
+      <i />
+      {label(value)}
+    </span>
+  )
+}
+export function Paging({ data, set }) {
+  return (
+    data.pages > 1 && (
+      <div className="paging">
+        <Button
+          aria-label="Previous page"
+          disabled={data.page === 1}
+          onClick={() => set(data.page - 1)}
+        >
+          <ChevronLeft />
+        </Button>
+        {data.page} / {data.pages}
+        <Button
+          aria-label="Next page"
+          disabled={data.page >= data.pages}
+          onClick={() => set(data.page + 1)}
+        >
+          <ChevronRight />
+        </Button>
+      </div>
+    )
+  )
+}
+export function State({ query, children }) {
+  if (query.error)
+    return (
+      <div className="empty" role="alert">
+        <TriangleAlert />
+        {query.error.message}
+        <Button onClick={query.refresh}>Retry</Button>
+      </div>
+    )
+  if (!query.values)
+    return (
+      <div className="empty" role="status">
+        <LoaderCircle className="spin" />
+        Loading…
+      </div>
+    )
+  return children(...query.values)
+}
+export function Range({ value, onChange }) {
+  return (
+    <select aria-label="Date range" value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="24h">Last 24 hours</option>
+      <option value="7d">Last 7 days</option>
+      <option value="30d">Last 30 days</option>
+    </select>
+  )
+}
+export function Updated({ query }) {
+  return (
+    <button className="updated" onClick={query.refresh}>
+      <RefreshCw size={14} />{' '}
+      {query.time ? 'Updated ' + query.time.toLocaleTimeString() : 'Refresh'}
+    </button>
+  )
+}
+export function Panel({ title, action, children, className = '' }) {
+  return (
+    <section className={'panel ' + className}>
+      <div className="between heading">
+        <h2>{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  )
+}
+export function Stats({ items }) {
+  return (
+    <div className="stats">
+      {items.map(([key, value, Icon, color]) => (
+        <div key={key}>
+          <span>
+            {Icon && <Icon color={color} />}
+            {key}
+          </span>
+          <strong>{value}</strong>
+        </div>
+      ))}
+    </div>
+  )
+}
+export function Notice({ message }) {
+  return message ? <p role="alert">{message}</p> : null
+}
