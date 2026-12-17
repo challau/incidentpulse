@@ -8,18 +8,17 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Brand } from '../components/ui/Core'
-import { Wave } from '../components/ui/Wave'
 import { useAuth } from '../context/Auth'
 const features = [
   [
     Globe2,
     'Uptime monitoring',
-    'Check websites and APIs every minute, even when your browser is closed.',
+    'The server checks your endpoints as often as once a minute, even with your browser closed.',
   ],
   [
     BellRing,
     'Incident alerts',
-    'Get an email after three consecutive failures and another when service returns.',
+    'Enable email alerts for three consecutive failures and for the first successful check after an outage.',
   ],
   [
     ChartNoAxesCombined,
@@ -50,19 +49,18 @@ export default function Landing() {
       </header>
       <main>
         <section className="hero">
-          <Wave />
           <div className="pitch">
             <div className="eyebrow">
               <Activity size={16} /> Website & API monitoring
             </div>
             <h1>
-              Monitor websites.
+              Catch outages early.
               <br />
-              <span>Manage incidents.</span>
+              <span>Track every recovery.</span>
             </h1>
             <p>
-              Detect failures before your users do. Track uptime, response times, and recovery in
-              one dashboard.
+              Check your websites and APIs on a schedule. See what failed, add investigation notes
+              and follow each incident through recovery.
             </p>
             <div className="actions">
               <Link to={target} className="btn primary">
@@ -73,6 +71,15 @@ export default function Landing() {
               </a>
             </div>
           </div>
+          <figure>
+            <img
+              src="/overview.png"
+              width="1360"
+              height="860"
+              alt="Demo dashboard showing monitor status, check-based uptime and an active incident"
+            />
+            <figcaption>IncidentPulse overview · Local demo</figcaption>
+          </figure>
         </section>
         <section className="features wrap" id="features">
           {features.map(([Icon, title, text]) => (
@@ -105,7 +112,7 @@ export default function Landing() {
       </main>
       <footer className="wrap between">
         <Brand />
-        Monitor Websites. Detect Failures. Manage Incidents.
+        <a href="#how">How it works ↑</a>
       </footer>
     </div>
   )

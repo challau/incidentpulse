@@ -6,7 +6,7 @@ import { MonitorActions, Bars } from '../components/monitors/Table'
 import { History } from '../components/incidents/History'
 import { Trends } from '../components/charts/Trends'
 import { Checks } from '../components/dashboard/Checks'
-import { duration, ms, percent, date } from '../utils/format'
+import { duration, ms, date } from '../utils/format'
 export default function Monitor() {
   const { id } = useParams()
   const [range, set] = useState('24h'),
@@ -32,7 +32,7 @@ export default function Monitor() {
       <State query={q}>
         {(m, d, h) => (
           <>
-            <div className="between">
+            <div className="between detail">
               <div>
                 <h2>{m.name}</h2>
                 <p>{m.url}</p>
@@ -50,7 +50,11 @@ export default function Monitor() {
               <div className="inset">
                 Every {m.intervalSeconds / 60} min · Last checked {date(m.lastCheckedAt)} · HTTP{' '}
                 {m.lastStatusCode ?? 'N/A'} · Expected {m.expectedStatusCode}
-                <small>Next scheduled check · {date(m.nextCheckAt)}</small>
+                <small>
+                  {m.status === 'PAUSED'
+                    ? 'Checks paused'
+                    : 'Next scheduled check · ' + date(m.nextCheckAt)}
+                </small>
                 {m.lastError && (
                   <p className="failure">
                     Latest failure — {m.lastError} ({m.consecutiveFailures} consecutive)
@@ -62,16 +66,8 @@ export default function Monitor() {
             <Stats
               items={[
                 ['Current response', ms(m.lastResponseTimeMs)],
-                ['Avg. response', ms(d.average)],
-                ['Check-based uptime', percent(d.uptime)],
                 ['Recorded downtime', duration(d.incident.downtime)],
-              ]}
-            />
-            <Stats
-              items={[
-                ['Total checks', d.total],
-                ['Successful', d.successful],
-                ['Failed', d.failed],
+                ['Failed checks', d.failed],
                 ['Incidents', d.incident.total],
               ]}
             />

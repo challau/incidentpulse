@@ -1,0 +1,211 @@
+.auth {
+  min-height: 100dvh;
+  padding: 42px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+.auth .panel {
+  width: min(420px, 100%);
+  padding: clamp(20px, 4vw, 32px);
+}
+.auth form {
+  margin: 24px 0;
+}
+.auth p {
+  font-size: 0.98rem;
+  color: var(--muted);
+}
+.auth form + p {
+  text-align: center;
+}
+.auth h1 {
+  font-size: 1.74rem;
+  margin-bottom: 4px;
+}
+.wrap {
+  max-width: 1160px;
+  width: calc(100% - 40px);
+  margin: auto;
+}
+.landing header {
+  border-bottom: 1px solid var(--line);
+}
+.landing nav {
+  min-height: 76px;
+}
+.landing .actions,
+.anchors {
+  display: flex;
+  gap: 24px;
+}
+.anchors {
+  gap: 32px;
+}
+.landing a:not(.btn, .brand) {
+  color: var(--soft);
+}
+.landing a:hover:not(.btn, .brand) {
+  color: var(--ink);
+}
+.hero {
+  text-align: center;
+  padding: clamp(48px, 5vw, 84px) 20px 12px;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 0.89rem;
+  font-weight: 520;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.eyebrow svg,
+.pitch h1 span,
+.features svg,
+.how li span {
+  color: var(--mint);
+}
+.pitch h1 {
+  font-size: clamp(2.55rem, 5.25vw, 5.4rem);
+  line-height: 1.06;
+  letter-spacing: -0.062em;
+  font-weight: 670;
+  margin: 20px auto;
+}
+.pitch p {
+  max-width: 570px;
+  font-size: clamp(1.05rem, 1.35vw, 1.25rem);
+  margin: auto;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+.pitch .actions {
+  justify-content: center;
+  gap: 12px;
+  margin: 30px auto 52px;
+}
+.pitch .btn,
+.how .btn {
+  padding: 13px 20px;
+  font-size: 1.05rem;
+}
+.hero figure {
+  max-width: 1080px;
+  margin: auto;
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+.hero img {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 7px var(--surface),
+    0 18px 60px #0003;
+}
+.hero figcaption {
+  margin-top: 20px;
+}
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px;
+  padding: 72px 0;
+}
+.features .lucide {
+  width: 26px;
+  height: 26px;
+}
+.features h2 {
+  font-size: 1.27rem;
+  margin: 16px 0 8px;
+}
+.features p,
+.how li {
+  color: var(--muted);
+  font-size: 1.06rem;
+  line-height: 1.7;
+}
+.how,
+.landing footer {
+  border-top: 1px solid var(--line);
+}
+.how {
+  padding: 64px 0;
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 16px 40px;
+  align-items: start;
+  justify-items: start;
+}
+.how h2 {
+  font-size: 2rem;
+  letter-spacing: -0.04em;
+}
+.how ol {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: grid;
+  gap: 24px;
+}
+.how li {
+  display: flex;
+  gap: 18px;
+}
+.how li span {
+  font-family: ui-monospace, monospace;
+}
+.landing footer {
+  padding: 32px 0;
+}
+@media (max-width: 720px) {
+  .anchors {
+    display: none;
+  }
+  .landing .actions {
+    gap: 12px;
+  }
+  .landing nav .btn {
+    display: none;
+  }
+  .landing nav {
+    min-height: 66px;
+  }
+  .pitch h1 {
+    font-size: clamp(2rem, 8.6vw, 3.6rem);
+  }
+  .pitch p {
+    text-wrap: pretty;
+  }
+  .pitch .btn {
+    padding: 12px;
+    font-size: 0.95rem;
+  }
+  .pitch .actions {
+    margin: 24px 0 38px;
+  }
+  .features,
+  .how {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding: 42px 0;
+  }
+  .how ol {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .landing footer {
+    font-size: 0.9rem;
+  }
+}
+@media (max-width: 369px) {
+  .pitch .actions {
+    display: grid;
+  }
+}

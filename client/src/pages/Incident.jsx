@@ -47,7 +47,7 @@ export default function Incident() {
       {(i) => (
         <>
           <Link to="/incidents">← All incidents</Link>
-          <div className="between">
+          <div className="between detail">
             <div>
               <h2>
                 {i.monitorName} · #{id.slice(-7)}
@@ -81,7 +81,7 @@ export default function Incident() {
             ]}
           />
           <div className="pair">
-            <Panel title="Activity timeline">
+            <Panel title="Activity timeline" className="timeline">
               {i.timeline.map((t) => (
                 <div key={t._id} className="item">
                   {t.event}
@@ -93,8 +93,11 @@ export default function Incident() {
               {i.notifications.length ? (
                 i.notifications.map((n) => (
                   <div key={n._id} className="item">
-                    {label(n.type)} · {label(n.deliveryStatus)}
-                    <small>{n.errorMessage || date(n.sentAt)}</small>
+                    <div>
+                      {label(n.type)}
+                      <small>{n.errorMessage || date(n.sentAt)}</small>
+                    </div>
+                    <Status value={n.deliveryStatus} />
                   </div>
                 ))
               ) : (
@@ -114,7 +117,9 @@ export default function Incident() {
                 <textarea {...register('text')} rows="3" />
               </Field>
               <Notice message={errors.root?.message} />
-              <Button disabled={isSubmitting}>Save note</Button>
+              <Button variant="primary" disabled={isSubmitting}>
+                Save note
+              </Button>
             </form>
           </Panel>
         </>

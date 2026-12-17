@@ -1,25 +1,6 @@
 # Publication and deployment guide
 
-No remote service is required for the local demonstration. These are instructions for the owner to use when ready. The hosting configuration has not been deployed.
-
-## Update the public GitHub submission
-
-Frigga requires a public repository. [IncidentPulse](https://github.com/challau/incidentpulse) already has an `origin` remote. Before submission, summarize 3–5 completed Code0 activities directly in the README. Include what the extension contributed, what you independently verified and the outcome of each task. Keep credentials, generated files and private details from screenshots out of Git.
-
-```sh
-npm test
-npm run lint
-npm run build
-git status --short --ignored
-git remote -v
-git add README.md docs/code0-experience.md
-# Review and stage any related source, test and documentation changes as well.
-git add -p
-git diff --cached --stat
-git diff --cached
-git commit -m "Document verified Code0 development activities"
-git push origin main
-```
+The [local walkthrough](demo.md) uses a disposable replica set and a local HTTP endpoint. Production hosting is optional and has not been verified. Before publishing a build, run the [verification steps](testing.md) and keep private settings in the ignored root `.env` file.
 
 ## Production topology
 

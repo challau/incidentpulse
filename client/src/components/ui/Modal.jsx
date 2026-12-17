@@ -5,7 +5,17 @@ export function Modal({ title, children, close }) {
     <Dialog.Root open onOpenChange={(open) => !open && close()}>
       <Dialog.Portal>
         <Dialog.Overlay className="shade" />
-        <Dialog.Content aria-describedby={undefined} className="modal">
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="modal"
+          onOpenAutoFocus={(event) => {
+            const first = event.currentTarget.querySelector('[data-cancel], form input')
+            if (first) {
+              event.preventDefault()
+              first.focus()
+            }
+          }}
+        >
           <div className="between">
             <Dialog.Title>{title}</Dialog.Title>
             <Dialog.Close className="icon" aria-label="Close">

@@ -1,3 +1,4 @@
+import { exerciseControls } from './controls.js'
 import { chromium } from 'playwright'
 import { randomBytes } from 'node:crypto'
 import assert from 'node:assert/strict'
@@ -39,6 +40,7 @@ try {
     '1',
     'Start npm run demo first',
   )
+  if (process.argv.includes('--controls')) await exerciseControls(page, screenshots)
   await capture('landing')
   await page.setViewportSize({ width: 390, height: 844 })
   await capture('mobile')
@@ -101,6 +103,8 @@ try {
   await text('Resolved').waitFor()
   await page.reload({ waitUntil: 'networkidle' })
   await capture('dashboard')
+  assert.equal(await link('Review incidents →').count(), 0)
+  assert.equal(await page.getByText('25.00%', { exact: true }).count(), 2)
   await link('Analytics').click()
   await field('Date range').selectOption('7d')
   await text('Successful checks').waitFor()

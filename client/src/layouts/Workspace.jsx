@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   Plus,
+  X,
 } from 'lucide-react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useAuth } from '../context/Auth'
@@ -42,22 +43,44 @@ export default function Workspace() {
   const nav = (
     <>
       <Brand />
-      <nav>
+      <nav aria-label="Workspace">
         {links.map(([route, text, Icon]) => (
-          <NavLink onClick={() => setOpen(false)} key={route} to={'/' + route}>
+          <NavLink
+            onClick={() => setOpen(false)}
+            key={route}
+            aria-label={text}
+            title={text}
+            to={'/' + route}
+          >
             <Icon />
-            {text}
+            <span>{text}</span>
           </NavLink>
         ))}
       </nav>
-      <button onClick={signOut}>
-        <LogOut />
-        Log out
-      </button>
+      <div className="account">
+        <Link
+          to="/settings"
+          onClick={() => setOpen(false)}
+          aria-label={'Profile for ' + user.name}
+          title={user.name}
+        >
+          <span className="avatar">{user.name.slice(0, 1).toUpperCase()}</span>
+          <div>
+            <strong>{user.name}</strong>
+            <small>{user.email}</small>
+          </div>
+        </Link>
+        <button className="icon" onClick={signOut} aria-label="Log out" title="Log out">
+          <LogOut />
+        </button>
+      </div>
     </>
   )
   return (
     <div className="workspace">
+      <a href="#workspace" className="skip">
+        Skip to content
+      </a>
       <aside className="side">{nav}</aside>
       <div className="content">
         <header className="top between">
@@ -70,6 +93,9 @@ export default function Workspace() {
                 <Dialog.Overlay className="shade" />
                 <Dialog.Content aria-describedby={undefined} className="side drawer">
                   <Dialog.Title className="sr-only">Navigation</Dialog.Title>
+                  <Dialog.Close className="icon" aria-label="Close navigation">
+                    <X />
+                  </Dialog.Close>
                   {nav}
                 </Dialog.Content>
               </Dialog.Portal>
@@ -81,12 +107,9 @@ export default function Workspace() {
               <Plus />
               Add monitor
             </Button>
-            <Link to="/settings" className="avatar" aria-label={'Profile for ' + user.name}>
-              {user.name.slice(0, 1).toUpperCase()}
-            </Link>
           </div>
         </header>
-        <main>
+        <main id="workspace" tabIndex={-1}>
           <Outlet context={{ add, notify, signOut, monitorRevision: revision }} />
         </main>
       </div>

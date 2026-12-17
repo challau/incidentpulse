@@ -1,20 +1,12 @@
 import { Link } from 'react-router-dom'
-import {
-  ChevronLeft,
-  ChevronRight,
-  RefreshCw,
-  Eye,
-  EyeOff,
-  LoaderCircle,
-  TriangleAlert,
-} from 'lucide-react'
-import { useState } from 'react'
+import { ChevronLeft, ChevronRight, RefreshCw, Eye, EyeOff, TriangleAlert } from 'lucide-react'
+import { cloneElement, useId, useState } from 'react'
 import { label } from '../../utils/format'
 export function Brand() {
   return (
-    <Link to="/" className="brand">
+    <Link to="/" className="brand" aria-label="IncidentPulse">
       <img width="32" height="32" src="/mark.svg" alt="" />
-      IncidentPulse
+      <span>IncidentPulse</span>
     </Link>
   )
 }
@@ -23,12 +15,21 @@ export function Button({ variant = '', className = '', ...props }) {
 }
 export function Field({ title, error, type = 'text', hint, children, ...props }) {
   const [visible, set] = useState(false)
+  const id = useId()
+  const describedBy = [hint && id + '-hint', error && id + '-error'].filter(Boolean)
+  const attributes = {
+    id,
+    'aria-invalid': Boolean(error),
+    'aria-describedby': describedBy.join(' ') || undefined,
+  }
   return (
-    <label className="field">
-      <span>{title}</span>
-      {children || (
+    <div className="field">
+      <label htmlFor={id}>{title}</label>
+      {children ? (
+        cloneElement(children, attributes)
+      ) : (
         <span className="input-wrap">
-          <input aria-label={title} type={visible ? 'text' : type} {...props} />
+          <input {...attributes} type={visible ? 'text' : type} {...props} />
           {type === 'password' && (
             <button
               className="icon"
@@ -41,9 +42,13 @@ export function Field({ title, error, type = 'text', hint, children, ...props })
           )}
         </span>
       )}
-      {hint && <small>{hint}</small>}
-      {error && <small role="alert">{error.message}</small>}
-    </label>
+      {hint && <small id={id + '-hint'}>{hint}</small>}
+      {error && (
+        <small id={id + '-error'} role="alert">
+          {error.message}
+        </small>
+      )}
+    </div>
   )
 }
 export function Status({ value }) {
@@ -94,9 +99,11 @@ export function State({ query, children }) {
     )
   if (!query.values)
     return (
-      <div className="empty" role="status">
-        <LoaderCircle className="spin" />
-        Loading…
+      <div className="skeleton" role="status" aria-busy="true">
+        <span className="sr-only">Loading…</span>
+        <i />
+        <i />
+        <i />
       </div>
     )
   return children(...query.values)
@@ -112,9 +119,16 @@ export function Range({ value, onChange }) {
 }
 export function Updated({ query }) {
   return (
-    <button className="updated" onClick={query.refresh}>
+    <button className="updated" aria-label="Refresh" title="Refresh" onClick={query.refresh}>
       <RefreshCw size={14} />{' '}
-      {query.time ? 'Updated ' + query.time.toLocaleTimeString() : 'Refresh'}
+      {query.time
+        ? 'Updated ' +
+          query.time.toLocaleTimeString(undefined, {
+            hour: 'numeric',
+            minute: '2-digit',
+            second: '2-digit',
+          })
+        : 'Refresh'}
     </button>
   )
 }
@@ -132,10 +146,10 @@ export function Panel({ title, action, children, className = '' }) {
 export function Stats({ items }) {
   return (
     <div className="stats">
-      {items.map(([key, value, Icon, color]) => (
+      {items.map(([key, value, Icon, tone]) => (
         <div key={key}>
           <span>
-            {Icon && <Icon color={color} />}
+            {Icon && <Icon className={tone} />}
             {key}
           </span>
           <strong>{value}</strong>
@@ -145,5 +159,9 @@ export function Stats({ items }) {
   )
 }
 export function Notice({ message }) {
-  return message ? <p role="alert">{message}</p> : null
+  return message ? (
+    <p className="notice" role="alert">
+      {message}
+    </p>
+  ) : null
 }

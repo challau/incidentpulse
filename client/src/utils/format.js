@@ -22,4 +22,4 @@ export function duration(n) {
     .join(' ')
 }
 export const elapsed = (i) => duration(i.durationMs ?? i.elapsedMs)
-export const label = (s) => s.charAt(0) + s.slice(1).toLowerCase()
+export const label = (s) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()

@@ -15,7 +15,7 @@ export function History({ rows, compact = false }) {
     ))
   return (
     <div className="scroller">
-      <table>
+      <table className="incidents">
         <thead>
           <tr>
             {[
@@ -37,15 +37,15 @@ export function History({ rows, compact = false }) {
           {rows.map((i) => (
             <tr key={i._id}>
               <td title={i._id}>#{i._id.slice(-7)}</td>
-              <td>{i.monitorName}</td>
-              <td>{i.errorMessage}</td>
-              <td>{label(i.severity)}</td>
-              <td>
+              <td data-label="Monitor">{i.monitorName}</td>
+              <td data-label="Reason">{i.errorMessage}</td>
+              <td data-label="Severity">{label(i.severity)}</td>
+              <td data-label="Status">
                 <Status value={i.status} />
               </td>
-              <td>{date(i.detectedAt)}</td>
-              <td>{date(i.resolvedAt)}</td>
-              <td>{elapsed(i)}</td>
+              <td data-label="Detected">{date(i.detectedAt)}</td>
+              <td data-label="Resolved">{date(i.resolvedAt)}</td>
+              <td data-label="Duration">{elapsed(i)}</td>
               <td>
                 <Link to={'/incidents/' + i._id}>View</Link>
               </td>

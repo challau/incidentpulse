@@ -1,18 +1,22 @@
 # IncidentPulse
 
-**Monitor Websites. Detect Failures. Manage Incidents.**
+**Website and API monitoring with MongoDB, Express, React and Node.js**
 
 Developers can miss outages when they check deployed services by hand. IncidentPulse runs scheduled HTTP checks from a Node server, saves the results in MongoDB and opens one incident after three consecutive failures. The next successful check closes it. The browser can be closed the entire time.
 
-![Overview after a controlled failure and recovery](docs/screenshots/dashboard.png)
+[Three-minute demo](docs/demo.md) · [Screenshots](#screenshots) · [Test results](docs/testing.md) · [Code0 activities](#ai-development-experience)
+
+![Local demo with an active checkout incident and one paused monitor](client/public/overview.png)
 
 The screenshots come from the local fixture. The displayed availability is calculated from completed requests. A short run only fills one chart interval.
 
 ## Try it locally
 
-Use Node.js 22.13+ (a current LTS is recommended), npm and Git. This repository is an npm workspace. Run the following from its root.
+Use Node.js 22.13+ (a current LTS is recommended), npm and Git. This repository is an npm workspace. Clone the repository and run the commands from its root.
 
 ```sh
+git clone https://github.com/challau/incidentpulse.git
+cd incidentpulse
 npm ci
 npm run setup
 npm run demo
@@ -59,7 +63,7 @@ Copy [.env.example](.env.example) or run `npm run setup` once. Setup generates a
 
 ## Features and stack
 
-- React, JavaScript, Vite, Tailwind CSS, Inter, Lucide, Radix UI dialogs and menus, React Router, React Hook Form, Zod, Axios, Context and Recharts. Shared local components follow the shadcn/ui composition pattern.
+- React, JavaScript, Vite, Tailwind CSS, Inter, Lucide, Radix UI dialogs and menus, React Router, React Hook Form, Zod, Axios, Context and Recharts.
 - Express 5, Mongoose, MongoDB, Node HTTP and HTTPS clients, JWT cookies, bcrypt, Helmet, CORS, rate limits, dotenv and Nodemailer. One server process runs both the API and scheduled work.
 - Search, filter, sort, page, edit, pause, resume, delete and manually check monitors. Inspect response codes, response time and check history.
 - Investigate open, acknowledged and resolved incidents. Review notes, timeline and delivery status. Change your profile, password or email preferences.
@@ -94,7 +98,7 @@ server/src/      config, models, controllers, routes, middleware, services, jobs
 server/tests/    unit and isolated integration tests
 shared/          Zod request and form contracts
 scripts/         local setup, MongoDB, demo fixture and Chrome walkthrough
-docs/            design, API, verification, Code0 worksheets and screenshots
+docs/            design, API, verification, Code0 development notes and screenshots
 ```
 
 ### Monitoring algorithm
@@ -118,18 +122,28 @@ npm test
 npm run lint
 npm run build
 # With npm run demo open in a separate terminal and Google Chrome installed
-npm run smoke
+npm run smoke -- --controls
 ```
 
-The [test report](docs/testing.md) covers 70 server tests, 11 client tests and a separate Chrome walkthrough. Use `npm run smoke -- --screenshots` to refresh the six demo images. See the [REST reference](docs/api-documentation.md), [GitHub and deployment instructions](docs/deployment.md), [phase record](docs/phases.md) and [25 interview questions](docs/interview-preparation.md).
+The [test report](docs/testing.md) covers 70 server tests, 14 client tests and a separate Chrome walkthrough. Run `npm run smoke -- --controls --screenshots` to refresh the demo images. See the [REST reference](docs/api-documentation.md), [architecture](docs/architecture.md) and [deployment guide](docs/deployment.md).
+
+## Screenshots
+
+[Dashboard after recovery](docs/screenshots/dashboard.png) · [Active incident overview](client/public/overview.png)
 
 [Landing page](docs/screenshots/landing.png) · [Mobile landing page](docs/screenshots/mobile.png) · [Empty workspace](docs/screenshots/empty.png) · [Mobile monitor](docs/screenshots/mobile-monitor.png) · [Incident](docs/screenshots/incident.png)
 
 ## AI development experience
 
-**Code0 usage is unverified.** The [five proposed tasks](docs/code0-prompts.md) and [activity worksheet](docs/code0-experience.md) are preparation materials. The required record of 3–5 activities, independent checks and outcomes is still outstanding. Codex assisted with the code review, fixes and regression tests described in the [assessment review](docs/assessment-review.md).
+I used the [Code0 extension for VS Code](https://marketplace.visualstudio.com/items?itemName=frigga.code0) to understand three parts of IncidentPulse. I traced the API routes and MongoDB models in VS Code and ran the original test suite, lint and production build. That run passed 58 server tests and 5 client tests.
 
-<!-- Before submission, replace the paragraph above with 3–5 real Code0 activities. For each task, describe what Code0 contributed, how you independently checked it, and the observed outcome. Link to the relevant code, test or commit. -->
+| Task                       | How Code0 helped                                                                                   | What I checked                                                                                                              | Outcome                                                                                              |
+| -------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Follow a signed-in request | Connected React’s Axios calls to Express routes and cookie authentication.                         | I traced the [routes](server/src/routes/api.js) and ran the login, logout and protected request tests.                      | The server rejects unauthenticated reads. Logging out invalidates the old session.                   |
+| Review stored data         | Mapped users, monitors, checks, incidents and notifications.                                       | I checked the [Mongoose models](server/src/models/index.js) and ran the uniqueness and restart tests.                       | The database permits one active incident per monitor and preserves check history across restarts.    |
+| Understand outage recovery | Explained the failure counter and the difference between acknowledging an outage and resolving it. | I ran the [integration tests](server/tests/integration/app.test.js) for consecutive failures, acknowledgement and recovery. | The third failure opens one incident. Acknowledgement keeps it active. The next success resolves it. |
+
+Code0 also proposed a frontend redesign. The extension stopped at the planning stage. Codex assisted with implementation, debugging, the interface changes and the expanded verification suite. The [development notes](docs/code0-experience.md) explain how the review was checked against the source and where the implementation differs from the initial suggestions.
 
 ## Author
 

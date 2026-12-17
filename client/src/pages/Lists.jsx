@@ -58,7 +58,9 @@ export default function Lists({ incidents = false }) {
           </select>
         )}
         {incidents && filters.has('monitorId') && (
-          <button onClick={() => update('monitorId', '')}>Clear monitor filter</button>
+          <button className="btn" onClick={() => update('monitorId', '')}>
+            Clear monitor filter
+          </button>
         )}
         <Updated query={q} />
       </div>

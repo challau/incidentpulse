@@ -5,8 +5,7 @@ import {
   ArrowUpCircle,
   ArrowDownCircle,
   PauseCircle,
-  Activity,
-  Timer,
+  Clock3,
   TriangleAlert,
 } from 'lucide-react'
 import { useData } from '../hooks/useData'
@@ -15,7 +14,7 @@ import { Empty, MonitorTable } from '../components/monitors/Table'
 import { History } from '../components/incidents/History'
 import { Trends } from '../components/charts/Trends'
 import { Checks } from '../components/dashboard/Checks'
-import { duration, ms, percent } from '../utils/format'
+import { duration } from '../utils/format'
 export default function Dashboard({ analytics = false }) {
   const [range, setRange] = useState('24h'),
     [page, setPage] = useState(1)
@@ -37,30 +36,43 @@ export default function Dashboard({ analytics = false }) {
           if (!c.total && !d.total && !d.incident.total) return <Empty add={add} />
           return (
             <>
-              {!analytics && (
+              {analytics ? (
                 <Stats
                   items={[
-                    ['Total monitors', c.total, Monitor, '#999bff'],
-                    ['Online', c.UP, ArrowUpCircle, '#22c55e'],
-                    ['Offline', c.DOWN, ArrowDownCircle, '#ef4444'],
-                    ['Paused', c.PAUSED, PauseCircle, '#f59e0b'],
-                    ['Active incidents', d.incident.active, TriangleAlert, '#f97316'],
+                    ['Completed checks', d.total, Monitor, 'blue'],
+                    ['Successful checks', d.successful, ArrowUpCircle, 'green'],
+                    ['Failed checks', d.failed, ArrowDownCircle, 'red'],
+                    ['Recorded downtime', duration(d.incident.downtime), Clock3, 'amber'],
                   ]}
                 />
+              ) : (
+                <>
+                  <Stats
+                    items={[
+                      ['Total monitors', c.total, Monitor, 'blue'],
+                      ['Online', c.UP, ArrowUpCircle, 'green'],
+                      ['Offline', c.DOWN, ArrowDownCircle, 'red'],
+                      ['Paused', c.PAUSED, PauseCircle, 'amber'],
+                      ['Pending', c.PENDING, Clock3],
+                      ['Active incidents', d.incident.active, TriangleAlert, 'red'],
+                    ]}
+                  />
+                  {(c.DOWN > 0 || d.incident.active > 0) && (
+                    <div className="outage between" role="status">
+                      <span>
+                        <TriangleAlert />
+                        {c.DOWN} offline · {d.incident.active} active{' '}
+                        {d.incident.active === 1 ? 'incident' : 'incidents'}
+                      </span>
+                      {d.incident.active > 0 ? (
+                        <Link to="/incidents?status=ACTIVE">Review incidents →</Link>
+                      ) : (
+                        <Link to="/monitors?status=DOWN">Review monitors →</Link>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
-              <Stats
-                items={[
-                  ['Check-based uptime', percent(d.uptime), Activity, '#34d399'],
-                  ['Avg. response', ms(d.average), Timer, '#9799ff'],
-                  ...(analytics
-                    ? [
-                        ['Successful checks', d.successful],
-                        ['Failed checks', d.failed],
-                        ['Recorded downtime', duration(d.incident.downtime)],
-                      ]
-                    : [['Completed checks', d.total]]),
-                ]}
-              />
               <Trends data={d} range={range} />
               <Panel
                 title={analytics ? 'Monitor performance' : 'Monitor status'}

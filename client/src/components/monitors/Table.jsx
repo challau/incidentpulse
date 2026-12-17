@@ -65,9 +65,14 @@ export function MonitorActions({ monitor: m, refresh, detail = false }) {
   return (
     <>
       {detail ? (
-        <div className="actions">
+        <div className="actions monitor-actions">
           {actions.map(([text, Icon, onClick, disabled]) => (
-            <Button key={text} onClick={onClick} disabled={busy || disabled}>
+            <Button
+              variant={text === 'Delete' ? 'danger-outline' : ''}
+              key={text}
+              onClick={onClick}
+              disabled={busy || disabled}
+            >
               <Icon />
               {text}
             </Button>
@@ -81,7 +86,12 @@ export function MonitorActions({ monitor: m, refresh, detail = false }) {
           <Dropdown.Portal>
             <Dropdown.Content align="end" className="dropdown">
               {actions.map(([text, Icon, fn, disabled]) => (
-                <Dropdown.Item key={text} disabled={disabled} onSelect={fn}>
+                <Dropdown.Item
+                  className={text === 'Delete' ? 'danger-outline' : ''}
+                  key={text}
+                  disabled={disabled}
+                  onSelect={fn}
+                >
                   <Icon />
                   {text}
                 </Dropdown.Item>
@@ -96,7 +106,9 @@ export function MonitorActions({ monitor: m, refresh, detail = false }) {
           <p>Checks for {m.name} will stop. Historical reports and incidents will be retained.</p>
           <Notice message={error} />
           <div className="actions">
-            <Button onClick={close}>Cancel</Button>
+            <Button data-cancel onClick={close}>
+              Cancel
+            </Button>
             <Button variant="danger" disabled={busy} onClick={() => run('delete')}>
               Delete monitor
             </Button>
@@ -112,8 +124,14 @@ export function MonitorActions({ monitor: m, refresh, detail = false }) {
   )
 }
 export function Bars({ results }) {
+  if (!results.length) return <small>No checks yet</small>
+  const passed = results.filter(Boolean).length
   return (
-    <div className="bars" aria-label="Recent checks, oldest first">
+    <div
+      className="bars"
+      role="img"
+      aria-label={passed + ' of ' + results.length + ' checks passed, oldest first'}
+    >
       {results.map((ok, i) => (
         <span title={ok ? 'Passed' : 'Failed'} key={i} className={ok ? 'ok' : 'bad'} />
       ))}
@@ -124,7 +142,7 @@ export function MonitorTable({ rows, refresh, compact = false }) {
   if (!rows.length) return <p className="empty">No matching monitors.</p>
   return (
     <div className="scroller">
-      <table>
+      <table className="monitors">
         <thead>
           <tr>
             <th>Monitor</th>
@@ -144,7 +162,7 @@ export function MonitorTable({ rows, refresh, compact = false }) {
                 <Link to={'/monitors/' + m._id}>{m.name}</Link>
                 <small title={m.url}>{m.url}</small>
               </td>
-              <td>
+              <td data-label="Status">
                 <Status value={m.status} />
                 {m.lastError && (
                   <small className="failure" title={m.lastError}>
@@ -152,15 +170,15 @@ export function MonitorTable({ rows, refresh, compact = false }) {
                   </small>
                 )}
               </td>
-              <td>{m.lastStatusCode ?? '—'}</td>
-              <td>{ms(m.lastResponseTimeMs)}</td>
-              <td>{percent(m.metrics.uptime)}</td>
+              <td data-label="HTTP">{m.lastStatusCode ?? '—'}</td>
+              <td data-label="Response">{ms(m.lastResponseTimeMs)}</td>
+              <td data-label="Uptime">{percent(m.metrics.uptime)}</td>
               {!compact && (
-                <td>
+                <td data-label="Recent checks">
                   <Bars results={m.recent} />
                 </td>
               )}
-              <td>{date(m.lastCheckedAt)}</td>
+              <td data-label="Last checked">{date(m.lastCheckedAt)}</td>
               <td>
                 <MonitorActions monitor={m} refresh={refresh} />
               </td>
