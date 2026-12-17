@@ -65,3 +65,4 @@ export async function setPassword(req, res) {
   issue(res, changed)
   send(res, publicUser(changed))
 }
+
